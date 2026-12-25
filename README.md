@@ -4,7 +4,7 @@
 
 当前实现是单个 Rust 二进制 `lan-debug-server`，页面和静态资源已嵌入程序。J-Link 驱动仍需单独安装 SEGGER 官方包。
 
-已在 x86_64 Linux 上完成构建与服务启动验证。ARM 包在后续阶段提供。
+发布包按架构分开：`lan-debug-server-x86_64.tar.gz` 与 `lan-debug-server-arm64.tar.gz`。解压后即可部署，不必克隆整个仓库。
 
 ### 运行依赖
 
@@ -33,12 +33,19 @@ cargo build --release
 
 #### 自动
 
-1. 将 `pack/` 和对应架构的 `lan-debug-server` 放到设备上。二进制可放在 `pack/`、项目根目录或 `target/release/`。
-2. 执行：
+从 GitHub Release 下载对应架构的压缩包后：
+
+```bash
+tar -xzf lan-debug-server-arm64.tar.gz   # 或 x86_64
+cd lan-debug-server-arm64
+bash deploy.sh
+bash deploy.sh --jlink-path /your/JLink/dir
+```
+
+如果是在源码仓库里部署：
 
 ```bash
 bash pack/deploy.sh
-bash pack/deploy.sh --jlink-path /your/JLink/dir
 ```
 
 未指定 `--jlink-path` 时，脚本会询问是否安装 J-Link。选 `y` 会安装 `pack/` 下当前架构的 `.deb`；选 `n` 则要求输入已安装目录，并检查其中是否包含 `JLinkExe`、`JLinkRemoteServerCLExe`、`JLinkRTTLoggerExe`。检查失败会重新询问。确认后的路径会写入 systemd。
@@ -79,4 +86,5 @@ bash pack/deploy.sh --jlink-path /your/JLink/dir
 ```bash
 cargo test
 cargo build --release
+bash pack/make-release.sh
 ```

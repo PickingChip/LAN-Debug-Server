@@ -19,7 +19,12 @@
 set -euo pipefail
 
 PACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(dirname "$PACK_DIR")"
+# 仓库布局：脚本在 pack/ 下；Release 布局：脚本、二进制、deb 在同一目录。
+if [ -f "$PACK_DIR/../Cargo.toml" ]; then
+    PROJECT_DIR="$(dirname "$PACK_DIR")"
+else
+    PROJECT_DIR="$PACK_DIR"
+fi
 SERVICE_NAME="lan-debug-server"
 SERVICE_TEMPLATE="$PACK_DIR/${SERVICE_NAME}.service"
 SERVICE_TARGET="/etc/systemd/system/${SERVICE_NAME}.service"
@@ -58,7 +63,8 @@ fail()  { echo "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
 usage() {
     cat <<EOF
-用法: bash pack/deploy.sh [--jlink-path <J-Link目录>]
+用法: bash deploy.sh [--jlink-path <J-Link目录>]
+      bash pack/deploy.sh [--jlink-path <J-Link目录>]
 
   --jlink-path   已安装的 J-Link 目录，需包含 JLinkExe、
                  JLinkRemoteServerCLExe、JLinkRTTLoggerExe
@@ -151,7 +157,7 @@ resolve_jlink_path() {
             if [ -z "$JLINK_DEB" ]; then
                 available="$(ls -1 "$PACK_DIR"/JLink_Linux_*.deb 2>/dev/null | xargs -n1 basename 2>/dev/null || true)"
                 available="${available:-(无)}"
-                warn "pack/ 下找不到当前架构 (${ARCH}${JLINK_ARCH_TAG:+ / $JLINK_ARCH_TAG}) 的 J-Link 安装包。"
+                warn "当前目录找不到匹配架构 (${ARCH}${JLINK_ARCH_TAG:+ / $JLINK_ARCH_TAG}) 的 J-Link 安装包。"
                 warn "现有文件: $available"
                 warn "请放入对应 .deb 后重试，或选择不安装并指定已有路径。"
                 continue

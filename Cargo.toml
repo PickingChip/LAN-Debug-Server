@@ -12,11 +12,11 @@ regex = "1.13.2"
 rust-embed = "8.14.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-serialport = "4.10.1"
+serialport = { version = "4.10.1", default-features = false }
 tower = { version = "0.5.3", features = ["util"] }
 thiserror = "2.0.24"
 tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "process", "fs", "io-util", "signal", "time", "sync", "io-std"] }
-tokio-serial = { version = "5.5.0", features = ["libudev"] }
+tokio-serial = "5.5.0"
 tracing = "0.1.45"
 tracing-subscriber = "0.3.24"
 libc = "0.2.192"
