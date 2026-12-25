@@ -1,70 +1,82 @@
-### 简介：
+### 简介
 
-该项目是运行在`Linux`环境下的一个`flas`k应用，作用是为`JLink`提供远程调试服务，同时支持使用`JLink`上自带的串口进行无线通信，RTT 数据的显示（通道0）。将项目部署在`Linux`设备上在同一局域网下通过浏览器访问`http:服务器Ip:8000`即可浏览服务器所连所有`JLink`信息，在修改在本地调试配置文件之后即可进行无线调试。已在`树莓派4B 4G + Ubuntu Server22.04`环境下运行通过。
+该项目是运行在 Linux 环境下的 J-Link 远程调试服务。它部署在机器人或实验台上位机，通过 systemd 拉起。开发者在同一局域网用浏览器访问 `http://服务器IP:8000`，即可查看已连接的 J-Link，复制无线调试 / 烧录参数，并通过 TCP 使用 J-Link 虚拟串口和网页 RTT 日志（通道 0）。
 
-### 部署：
+当前实现是单个 Rust 二进制 `lan-debug-server`，页面和静态资源已嵌入程序。J-Link 驱动仍需单独安装 SEGGER 官方包。
+
+已在 x86_64 Linux 上完成构建与服务启动验证。ARM 包在后续阶段提供。
+
+### 运行依赖
+
+- SEGGER J-Link 软件，默认路径 `/opt/SEGGER/JLink`
+- `libusb-1.0`、`libudev1`
+- 运行用户需要能访问 J-Link USB 设备和串口（`plugdev`、`dialout`）
+
+### 本地运行
+
+```bash
+cargo build --release
+./target/release/lan-debug-server
+```
+
+常用参数：
+
+```text
+--bind 0.0.0.0:8000
+--jlink-path /opt/SEGGER/JLink
+--data-dir .
+```
+
+未指定 `--jlink-path` 时，依次查找环境变量 `JLINK_PATH`、`/opt/SEGGER/JLink`，以及 `PATH` 中的 `JLinkExe`。数据目录默认是当前工作目录，继续使用 `port.json` 和 `log/`。
+
+### 部署
 
 #### 自动
 
-1. 将仓库克隆或者复制至设备的用户目录下。
-2. 执行`pack`文件夹下的`depley.sh`脚本，一键完成部署。
+1. 将 `pack/` 和对应架构的 `lan-debug-server` 放到设备上。二进制可放在 `pack/`、项目根目录或 `target/release/`。
+2. 执行：
+
+```bash
+bash pack/deploy.sh
+bash pack/deploy.sh --jlink-path /your/JLink/dir
+```
+
+未指定 `--jlink-path` 时，脚本会询问是否安装 J-Link。选 `y` 会安装 `pack/` 下当前架构的 `.deb`；选 `n` 则要求输入已安装目录，并检查其中是否包含 `JLinkExe`、`JLinkRemoteServerCLExe`、`JLinkRTTLoggerExe`。检查失败会重新询问。确认后的路径会写入 systemd。
+
+脚本还会写入 udev 规则、安装 `/usr/local/bin/lan-debug-server`，并启用服务。部署不再依赖 `Cargo.toml`。
 
 #### 手动
 
-1. 在服务器上创建项目文件夹，并将项目文件复制到项目文件夹下。
-2. 创建python虚拟环境，并安装依赖（在`requirement.txt`文件当中）。
-3. 为服务器安装JLink的驱动程序。
-4. 将项目文件中`bash.sh`,`configurations.py`文件当中的路径更改为实际路径
-5. 将bash.sh脚本添加成为服务开机自启（可参考pack文件夹下的文件）。
-
-![image-20260504231500885](./Picture/image-20260504231500885.png)
+1. 安装对应架构的 J-Link `.deb`。
+2. 将 `lan-debug-server` 安装到 `/usr/local/bin/`。
+3. 准备数据目录，放入 `port.json`（可为 `{}`）并创建 `log/`。
+4. 参考 `pack/lan-debug-server.service` 安装 systemd 单元，按实际用户和路径修改后启用。
 
 ### 使用说明
 
 #### 概述
 
-点击`Jlink`设备卡片上的刷新按钮显示设备上连接的所有`Jlink`，在下方列表点击要查看的`JLink`右侧连接配置卡片会显示对应`JLink`的信息。
+点击 J-Link 设备卡片上的刷新按钮显示当前连接的设备。在下方列表中选择一台后，右侧连接配置卡片会显示对应信息。
 
-- 设备型号：由用户手动输入`JLink`连接的芯片型号，默认记忆`JLink`上次连接的型号。
-- lauch.json：用于设置`crotex-debug`调试配置项，直接复制使用。
-- 烧录参数：用于EDIE设置JLInk无线烧录参数，直接复制使用。
+- 设备型号：手动输入芯片型号，默认记忆该 J-Link 上次填写的型号。
+- launch.json：用于 Cortex-Debug 的 `ipAddress`，直接复制使用。
+- 烧录参数：用于无线烧录的 `-IP` 参数，直接复制使用。
 
-![PixPin_2026-05-05_15-34-19](./Picture/PixPin_2026-05-05_15-34-19.png)
+#### 无线烧录 / 无线调试
 
-#### 无线烧录
-
-![PixPin_2026-05-05_15-46-19](./Picture/PixPin_2026-05-05_15-46-19.png)
-
-![PixPin_2026-05-05_15-46-55](./Picture/PixPin_2026-05-05_15-46-55.png)
-
-![PixPin_2026-05-05_15-48-16](./Picture/PixPin_2026-05-05_15-48-16.png)
-
-即可进行无线烧录。
-
-#### 无线调试
-
-![PixPin_2026-05-05_15-51-07](./Picture/PixPin_2026-05-05_15-51-07.png)
-
-![PixPin_2026-05-05_15-50-40](./Picture/PixPin_2026-05-05_15-50-40.png)
-
-![PixPin_2026-05-05_15-58-03](./Picture/PixPin_2026-05-05_15-58-03.png)
+复制页面上的地址，填入原有 J-Link 无线烧录或 Cortex-Debug 配置即可。服务会为每台 J-Link 拉起 `JLinkRemoteServerCLExe`，调试端口从 `19010` 起分配。
 
 #### 无线串口
 
-查看对应`JLink`的串口端口。
+页面会显示对应 J-Link 的串口 TCP 端口（从 `19110` 起）。使用 VSCode 串行监视器的 TCP 模式连接即可，默认波特率 115200。
 
-![PixPin_2026-05-05_16-00-27](./Picture/PixPin_2026-05-05_16-00-27.png)
+#### RTT 记录
 
-使用`VSCode`的串行监视器插件`TCP`模式连接无线串口。
+选择 J-Link，确认设备型号正确后点击开始 RTT，即可在网页查看通道 0 输出。清空只清除页面缓冲，下载可获取本次服务启动以来的 `log/rtt_<sn>.log`。
 
-![PixPin_2026-05-05_16-04-25](./Picture/PixPin_2026-05-05_16-04-25.png)
+### 开发
 
-#### RTT记录
-
-如果设备有写RTT数据输出，可在网页上查看RTT通道0的数据。
-选则在要查看的`JLink`，确保与`JLink`连接的设备型号输入正确，点击开始`RTT`即可开始`RTT`数据记录。
-
-![PixPin_2026-05-05_16-06-32](./Picture/PixPin_2026-05-05_16-06-32.png)
-
-如图：
-![image-20260505161028613](./Picture/image-20260505161028613.png)
+```bash
+cargo test
+cargo build --release
+```

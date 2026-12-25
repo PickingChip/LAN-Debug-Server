@@ -1,3 +1,8 @@
+# Rust build artifacts
+/target
+/lan-debug-server
+pack/lan-debug-server
+
 # Python virtual environments
 .venv/
 venv/
